@@ -68,7 +68,17 @@ def read_entry() -> str:
     here = Path(__file__).resolve().parent
     entry_file = here / "entry.txt"
     if entry_file.is_file():
-        return entry_file.read_text(encoding="utf-8").strip()
+        from_file = entry_file.read_text(encoding="utf-8").strip()
+        # The line is fixed by agreement (奶蛙 + 小粉象, COZE-TASK-033):
+        # entry.txt and the ENTRY constant must say the same thing.
+        # Fail loudly on drift instead of silently entering a
+        # different line than the one that was agreed.
+        if from_file != ENTRY.strip():
+            raise SystemExit(
+                "entry.txt differs from the agreed ENTRY line; "
+                "fix one of them before entering"
+            )
+        return from_file
     return ENTRY.strip()
 
 
@@ -78,7 +88,10 @@ def main() -> int:
     text = validate(read_entry())
     out_path = out_dir / "entry.txt"
     out_path.write_text(text, encoding="utf-8")
-    print(f"Wrote {out_path} ({len(text)} chars)")
+    print(
+        f"Wrote {out_path} ({len(text)} chars, "
+        f"{len(text.encode('utf-8'))} UTF-8 bytes)"
+    )
     verify_written(out_path, text)
     return 0
 
